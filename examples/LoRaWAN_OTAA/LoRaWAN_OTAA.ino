@@ -4,12 +4,12 @@
 M5_LoRaWAN LoRaWAN;
 String response;
 
-void setup() {
+void setup()
+{
     M5.begin();
     LoRaWAN.Init(&Serial2, 16, 17);
     Serial.println("Module Connect.....");
-    while (!LoRaWAN.checkDeviceConnect())
-        ;
+    while (!LoRaWAN.checkDeviceConnect());
     Serial.println("Module Connected");
     LoRaWAN.writeCMD("AT+CRESTORE\r\n");
     // Disable Log Information
@@ -19,13 +19,12 @@ void setup() {
     LoRaWAN.writeCMD("AT+CSAVE\r\n");
     LoRaWAN.writeCMD("AT+IREBOOT=0\r\n");
     delay(1000);
-    while (!LoRaWAN.checkDeviceConnect())
-        ;
+    while (!LoRaWAN.checkDeviceConnect());
     Serial.println("Module Config...");
     LoRaWAN.configOTAA("00bb9da5b97addf1",                  // Device EUI
                        "0000000000000000",                  // APP EUI
                        "27dfe264ca33ac1957c005eb48ba4721",  // APP KEY
-                       "2"  // Upload Download Mode
+                       "2"                                  // Upload Download Mode
     );
 
     response = LoRaWAN.waitMsg(1000);
@@ -91,7 +90,8 @@ void setup() {
     Serial.println("Join success.....");
 }
 
-void loop() {
+void loop()
+{
     // send data
     Serial.println("Sending Data: ");
     LoRaWAN.sendMsg(1, 15, 7, "4d35535441434b");

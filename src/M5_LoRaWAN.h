@@ -14,22 +14,19 @@
 #include "pins_arduino.h"
 
 class M5_LoRaWAN {
-   private:
+private:
     HardwareSerial *_serial;
     String encodeMsg(String ret);
     String decodeMsg(String ret);
 
-   public:
-    void Init(HardwareSerial *serial = &Serial2, uint8_t RX = 16,
-              uint8_t TX = 17);
+public:
+    void Init(HardwareSerial *serial = &Serial2, uint8_t RX = 16, uint8_t TX = 17);
     String waitMsg(unsigned long time);
     bool checkDeviceConnect();
     bool checkJoinStatus();
     void writeCMD(String command);
-    void configOTAA(String device_eui, String app_eui, String app_key,
-                    String ul_dl_mode);
-    void configABP(String device_addr, String app_skey, String net_skey,
-                   String ul_dl_mode);
+    void configOTAA(String device_eui, String app_eui, String app_key, String ul_dl_mode);
+    void configABP(String device_addr, String app_skey, String net_skey, String ul_dl_mode);
     void setClass(String mode);
     void setRxWindow(String freq);
     void setFreqMask(String mask);

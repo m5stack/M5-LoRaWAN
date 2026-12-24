@@ -22,7 +22,8 @@ M5_LoRaWAN LoRaWAN;
 
 String response;
 
-void setup() {
+void setup()
+{
     M5.begin();
     LoRaWAN.Init(&Serial2, 33, 32);
     delay(100);
@@ -35,8 +36,7 @@ void setup() {
     canvas.setTextScroll(true);
 
     display.println("Module Connect.....");
-    while (!LoRaWAN.checkDeviceConnect())
-        ;
+    while (!LoRaWAN.checkDeviceConnect());
     LoRaWAN.writeCMD("AT?\r\n");
     delay(100);
     Serial2.flush();
@@ -54,7 +54,7 @@ void setup() {
     LoRaWAN.configOTAA("d896e0ff00000240",                  // Device EUI
                        "0000000000000001",                  // APP EUI
                        "98929b92f09e2daf676d646d0f61d250",  // APP KEY
-                       "2"  // Upload Download Mode
+                       "2"                                  // Upload Download Mode
     );
     response = LoRaWAN.waitMsg(1000);
     Serial.println(response);
@@ -101,7 +101,8 @@ int system_fsm = kIdel;
 int loraWanSendNUM = -1;
 int loraWanSendCNT = -1;
 
-String waitRevice() {
+String waitRevice()
+{
     String recvStr;
     do {
         recvStr = Serial2.readStringUntil('\n');
@@ -110,7 +111,8 @@ String waitRevice() {
     return recvStr;
 }
 
-void loop() {
+void loop()
+{
     String recvStr = waitRevice();
     // String recvStr = LoRaWAN.waitMsg(2000);
     if (recvStr.indexOf("+CJOIN:") != -1) {
@@ -131,8 +133,7 @@ void loop() {
                 sprintf(strbuff, "TSET OK CNT: %d", loraWanSendCNT);
                 canvas.print(strbuff);
             } else {
-                sprintf(strbuff, "FAILD NUM:%d CNT:%d", loraWanSendNUM,
-                        loraWanSendCNT);
+                sprintf(strbuff, "FAILD NUM:%d CNT:%d", loraWanSendNUM, loraWanSendCNT);
                 canvas.print(strbuff);
             }
         }
