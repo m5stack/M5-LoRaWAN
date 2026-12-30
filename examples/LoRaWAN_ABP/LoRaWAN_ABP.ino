@@ -1,38 +1,67 @@
 #include "M5_LoRaWAN.h"
 #include "M5Stack.h"
 
+// U117 (EU868) by default. Match the RX2 window and channel mask to the module and network.
+// Check local channel, antenna, power and airtime limits before enabling TX.
+// Check module auto-join separately. This switch only controls the sketch.
+constexpr bool kEnableTx = false;
+
+// Enter your own ABP credentials in hexadecimal.
+constexpr char kDevAddr[] = "";  // 8 hex digits
+constexpr char kAppSKey[] = "";  // 32 hex digits
+constexpr char kNwkSKey[] = "";  // 32 hex digits
+
 M5_LoRaWAN LoRaWAN;
-String response;
+bool radioReady = false;
+
+bool validHex(const char* value, size_t length)
+{
+    return strlen(value) == length && strspn(value, "0123456789ABCDEFabcdef") == length;
+}
+
+bool configAccepted(int expectedReplies)
+{
+    String reply = LoRaWAN.waitMsg(1000);
+    if (reply.indexOf("ERR") != -1) return false;
+
+    reply.replace("\r", "");
+    reply += "\n";
+    int start = 0;
+    for (int end = reply.indexOf('\n'); end >= 0; end = reply.indexOf('\n', start)) {
+        if (reply.substring(start, end) == "OK") --expectedReplies;
+        start = end + 1;
+    }
+    return expectedReplies == 0;
+}
 
 void setup()
 {
     M5.begin();
+    if (!kEnableTx) {
+        Serial.println("TX disabled. Check local limits before setting kEnableTx to true.");
+        return;
+    }
+    if (!validHex(kDevAddr, 8) || !validHex(kAppSKey, 32) || !validHex(kNwkSKey, 32)) {
+        Serial.println("Set valid ABP credentials before enabling TX.");
+        return;
+    }
+
     LoRaWAN.Init(&Serial2, 16, 17);
-    Serial.println("Module Connect.....");
-    while (!LoRaWAN.checkDeviceConnect());
-    Serial.println("Module Connected");
-    LoRaWAN.writeCMD("AT+CRESTORE\r\n");
-    // Disable Log Information
+    delay(100);
+    if (!LoRaWAN.checkDeviceConnect()) {
+        Serial.println("LoRaWAN module unavailable. TX disabled.");
+        return;
+    }
+
     LoRaWAN.writeCMD("AT+ILOGLVL=0\r\n");
-    // Enable  Log Information
-    // LoRaWAN.writeCMD("AT+ILOGLVL=5\r\n");
-    LoRaWAN.writeCMD("AT+CSAVE\r\n");
-    LoRaWAN.writeCMD("AT+IREBOOT=0\r\n");
-    delay(1000);
-    while (!LoRaWAN.checkDeviceConnect());
-    Serial.println("Module Config...");
-    LoRaWAN.configABP("260b160f",                          // Device ADDR
-                      "FEE6F8B6DD6BD513C38C9416A0154784",  // APP SKEY
-                      "C1C0C8C1ADE7231604FB1E3C2C50DAB2",  // Nwk SKEY
-                      "2"                                  // Upload Download Mode
-    );
+    LoRaWAN.configABP(kDevAddr, kAppSKey, kNwkSKey, "2");
+    // One log setting and five activation settings.
+    if (!configAccepted(6)) {
+        Serial.println("Activation settings rejected. TX disabled.");
+        return;
+    }
 
-    response = LoRaWAN.waitMsg(1000);
-    Serial.println(response);
-
-    // Set Class Mode
     LoRaWAN.setClass("2");
-
     LoRaWAN.writeCMD("AT+CWORKMODE=2\r\n");
 
     // LoRaWAN470
@@ -53,7 +82,7 @@ void setup()
     // 487.3
     // 487.5
     // 487.7
-    // MARK 0000 0100 0000 0000 | 0x0400
+    // MASK 0000 0100 0000 0000 | 0x0400
     // LoRaWAN.setFreqMask("0400");
 
     // LoRaWAN868 TX Freq
@@ -77,21 +106,30 @@ void setup()
     // 903.3
     // 903.5
     // 903.7
-    // MARK 0000 0000 0000 0001 | 0x001
+    // MASK 0000 0000 0000 0001 | 0x0001
     // LoRaWAN.setFreqMask("0001");
-    delay(100);
+
+    // Class, work mode, RX2 window and channel mask.
+    if (!configAccepted(4)) {
+        Serial.println("LoRaWAN configuration failed. TX disabled.");
+        return;
+    }
+
+    // Send one confirmed uplink containing the seven bytes of "M5STACK".
+    LoRaWAN.writeCMD("AT+DTRX=1,1,7,4D35535441434B\r\n");
+    radioReady = true;
 }
 
 void loop()
 {
-    // send data
-    Serial.println("Sending Data: ");
-    LoRaWAN.sendMsg(1, 15, 7, "4d35535441434b");
-    // receive data
-    response = LoRaWAN.receiveMsg();
+    if (!radioReady) {
+        delay(1000);
+        return;
+    }
+
+    String response = LoRaWAN.receiveMsg();
     if (response != "") {
         Serial.println("Received: ");
         Serial.println(response);
     }
-    delay(3000);
 }
